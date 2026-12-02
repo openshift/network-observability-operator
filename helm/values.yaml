@@ -10,7 +10,7 @@ certManager:
 # Deployment manifest values
 ebpfAgent:
   image: quay.io/netobserv/netobserv-ebpf-agent
-  version: v2.0.2-community
+  version: v2.0.3-community
 flowlogsPipeline:
   image: quay.io/netobserv/flowlogs-pipeline
   version: v2.0.2-community
