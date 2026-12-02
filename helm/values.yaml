@@ -13,7 +13,7 @@ ebpfAgent:
   version: v2.0.1-community
 flowlogsPipeline:
   image: quay.io/netobserv/flowlogs-pipeline
-  version: v2.0.1-community
+  version: v2.0.3-community
 consolePlugin:
   image: quay.io/netobserv/network-observability-console-plugin
   version: v2.0.1-community
