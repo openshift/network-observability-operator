@@ -16,7 +16,7 @@ flowlogsPipeline:
   version: v2.0.1-community
 consolePlugin:
   image: quay.io/netobserv/network-observability-console-plugin
-  version: v2.0.1-community
+  version: v2.0.3-community
 standaloneConsole:
   enable: true
   image: quay.io/netobserv/network-observability-standalone-frontend
