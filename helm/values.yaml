@@ -20,7 +20,7 @@ consolePlugin:
 standaloneConsole:
   enable: true
   image: quay.io/netobserv/network-observability-standalone-frontend
-  version: v2.0.1-community
+  version: v2.0.3-community
 operator:
   image: quay.io/netobserv/network-observability-operator
   version: 2.0.1-community
