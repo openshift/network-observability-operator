@@ -16,6 +16,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/utils/ptr"
 )
 
@@ -88,6 +89,38 @@ func TestDaemonSetChanged(t *testing.T) {
 	desired.Spec.Template.Spec.Containers[0].Env[0] = corev1.EnvVar{}
 	action = helper.DaemonSetChanged(&current, &desired)
 	assert.Equal(helper.ActionUpdate, int(action))
+
+	// A difference limited to the update strategy must trigger an update,
+	// e.g. an existing DaemonSet created before MaxUnavailable was set
+	current = sampleDS()
+	current.Spec.UpdateStrategy = appsv1.DaemonSetUpdateStrategy{
+		Type: appsv1.RollingUpdateDaemonSetStrategyType,
+		RollingUpdate: &appsv1.RollingUpdateDaemonSet{
+			MaxUnavailable: ptr.To(intstr.FromInt32(1)),
+			MaxSurge:       ptr.To(intstr.FromInt32(0)),
+		},
+	}
+	desired = sampleDS()
+	desired.Spec.UpdateStrategy = appsv1.DaemonSetUpdateStrategy{
+		Type: appsv1.RollingUpdateDaemonSetStrategyType,
+		RollingUpdate: &appsv1.RollingUpdateDaemonSet{
+			MaxUnavailable: ptr.To(intstr.FromString("25%")),
+		},
+	}
+	action = helper.DaemonSetChanged(&current, &desired)
+	assert.Equal(helper.ActionUpdate, int(action))
+
+	// ... but the same strategy, with defaults set by the API server, must not
+	current = sampleDS()
+	current.Spec.UpdateStrategy = appsv1.DaemonSetUpdateStrategy{
+		Type: appsv1.RollingUpdateDaemonSetStrategyType,
+		RollingUpdate: &appsv1.RollingUpdateDaemonSet{
+			MaxUnavailable: ptr.To(intstr.FromString("25%")),
+			MaxSurge:       ptr.To(intstr.FromInt32(0)),
+		},
+	}
+	action = helper.DaemonSetChanged(&current, &desired)
+	assert.Equal(helper.ActionNone, int(action))
 }
 
 func TestGetEnvConfig_Default(t *testing.T) {
