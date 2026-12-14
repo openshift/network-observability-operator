@@ -90,12 +90,13 @@ metadata:
     capabilities: Seamless Upgrades
     categories: Monitoring, Networking, Observability
     console.openshift.io/plugins: '["netobserv-plugin"]'
-    containerImage: quay.io/netobserv/network-observability-operator:2.0.1-community
-    createdAt: "2026-09-30T12:42:15Z"
+    containerImage: quay.io/netobserv/network-observability-operator:2.0.3-community
+    createdAt: "2026-12-01T14:47:42Z"
     description: Network flows collector and monitoring solution
     operatorframework.io/initialization-resource: '{"apiVersion":"flows.netobserv.io/v1beta2",
       "kind":"FlowCollector","metadata":{"name":"cluster"},"spec": {}}'
     operatorframework.io/suggested-namespace: openshift-netobserv-operator
+    operatorframework.io/suggested-namespace-template: '{"apiVersion":"v1","kind":"Namespace","metadata":{"name":"openshift-netobserv-operator","annotations":{"workload.openshift.io/allowed":"management"}}}'
     operators.operatorframework.io/builder: operator-sdk-v1.42.0
     operators.operatorframework.io/project_layout: go.kubebuilder.io/v4
     repository: https://github.com/netobserv/netobserv-operator
@@ -106,7 +107,7 @@ metadata:
     operatorframework.io/arch.ppc64le: supported
     operatorframework.io/arch.s390x: supported
     operatorframework.io/os.linux: supported
-  name: netobserv-operator.v2.0.1-community
+  name: netobserv-operator.v2.0.3-community
   namespace: placeholder
 spec:
   apiservicedefinitions: {}
@@ -650,7 +651,7 @@ spec:
 
     ## Configuration
 
-    The `FlowCollector` resource is used to configure the operator and its managed components. A comprehensive documentation is [available here](https://github.com/netobserv/netobserv-operator/blob/2.0.1-community/docs/FlowCollector.md), and a full sample file [there](https://github.com/netobserv/netobserv-operator/blob/2.0.1-community/config/samples/flows_v1beta2_flowcollector.yaml).
+    The `FlowCollector` resource is used to configure the operator and its managed components. A comprehensive documentation is [available here](https://github.com/netobserv/netobserv-operator/blob/2.0.3-community/docs/FlowCollector.md), and a full sample file [there](https://github.com/netobserv/netobserv-operator/blob/2.0.3-community/config/samples/flows_v1beta2_flowcollector.yaml).
 
     To edit configuration in cluster, run:
 
@@ -696,6 +697,10 @@ spec:
     | Kafka partitions<br>*In your Kafka installation*                                  | N/A                    | 48                  | 48                   |
     | Kafka brokers<br>*In your Kafka installation*                                     | N/A                    | 3 (default)         | 3 (default)          |
 
+    ## CLI
+
+    A companion CLI is available alongside the web console, and does not require to install this operator. It offers similar capabilities for on-demand capture, including full packets capture. See the [OpenShift CLI documentation](https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/network_observability/network-observability-cli).
+
     ## Further reading
 
     Please refer to the documentation on GitHub for more information.
@@ -703,7 +708,7 @@ spec:
     This documentation includes:
 
     - An [overview](https://github.com/netobserv/netobserv-operator#openshift-console) of the features, with screenshots
-    - More information on [configuring metrics](https://github.com/netobserv/netobserv-operator/blob/2.0.1-community/docs/Metrics.md).
+    - More information on [configuring metrics](https://github.com/netobserv/netobserv-operator/blob/2.0.3-community/docs/Metrics.md).
     - A [performance](https://github.com/netobserv/netobserv-operator#performance-fine-tuning) section, for fine-tuning
     - A [security](https://github.com/netobserv/netobserv-operator#securing-data-and-communications) section
     - An [F.A.Q.](https://github.com/netobserv/netobserv-operator#faq--troubleshooting) section
@@ -1023,6 +1028,7 @@ spec:
                 app: netobserv-operator
                 control-plane: controller-manager
             spec:
+              affinity: {}
               containers:
               - args:
                 - --health-probe-bind-address=:8081
@@ -1034,19 +1040,11 @@ spec:
                 - /manager
                 env:
                 - name: RELATED_IMAGE_EBPF_AGENT
-                  value: quay.io/netobserv/netobserv-ebpf-agent:v2.0.1-community
+                  value: quay.io/netobserv/netobserv-ebpf-agent:v2.0.3-community
                 - name: RELATED_IMAGE_FLOWLOGS_PIPELINE
-                  value: quay.io/netobserv/flowlogs-pipeline:v2.0.1-community
+                  value: quay.io/netobserv/flowlogs-pipeline:v2.0.3-community
                 - name: RELATED_IMAGE_WEB_CONSOLE
-                  value: quay.io/netobserv/network-observability-console-plugin:v2.0.1-community
-                - name: RELATED_IMAGE_DEMO_LOKI
-                  value: grafana/loki:3.5.0
-                - name: STATIC_PLUGIN_CPU_REQUEST
-                  value: 10m
-                - name: STATIC_PLUGIN_MEMORY_REQUEST
-                  value: 64Mi
-                - name: STATIC_PLUGIN_CPU_LIMIT
-                - name: STATIC_PLUGIN_MEMORY_LIMIT
+                  value: quay.io/netobserv/network-observability-console-plugin:v2.0.3-community
                 - name: NAMESPACE
                   valueFrom:
                     fieldRef:
@@ -1056,10 +1054,18 @@ spec:
                 - name: VENDOR
                   value: OpenShift_Downstream
                 - name: RELATED_IMAGE_WEB_CONSOLE_PF5
-                  value: quay.io/netobserv/network-observability-console-plugin:v2.0.1-community-pf5
+                  value: quay.io/netobserv/network-observability-console-plugin:v2.0.3-community-pf5
                 - name: RELATED_IMAGE_WEB_CONSOLE_PF4
-                  value: quay.io/netobserv/network-observability-console-plugin:v2.0.1-community-pf4
-                image: quay.io/netobserv/network-observability-operator:2.0.1-community
+                  value: quay.io/netobserv/network-observability-console-plugin:v2.0.3-community-pf4
+                - name: RELATED_IMAGE_DEMO_LOKI
+                  value: grafana/loki:3.5.0
+                - name: STATIC_PLUGIN_CPU_REQUEST
+                  value: 10m
+                - name: STATIC_PLUGIN_MEMORY_REQUEST
+                  value: 64Mi
+                - name: STATIC_PLUGIN_CPU_LIMIT
+                - name: STATIC_PLUGIN_MEMORY_LIMIT
+                image: quay.io/netobserv/network-observability-operator:2.0.3-community
                 imagePullPolicy: Always
                 livenessProbe:
                   httpGet:
@@ -1194,19 +1200,19 @@ spec:
     name: Red Hat
     url: https://www.redhat.com
   relatedImages:
-  - image: quay.io/netobserv/netobserv-ebpf-agent:v2.0.1-community
+  - image: quay.io/netobserv/netobserv-ebpf-agent:v2.0.3-community
     name: ebpf-agent
-  - image: quay.io/netobserv/flowlogs-pipeline:v2.0.1-community
+  - image: quay.io/netobserv/flowlogs-pipeline:v2.0.3-community
     name: flowlogs-pipeline
-  - image: quay.io/netobserv/network-observability-console-plugin:v2.0.1-community
+  - image: quay.io/netobserv/network-observability-console-plugin:v2.0.3-community
     name: web-console
+  - image: quay.io/netobserv/network-observability-console-plugin:v2.0.3-community-pf5
+    name: web-console-pf5
+  - image: quay.io/netobserv/network-observability-console-plugin:v2.0.3-community-pf4
+    name: web-console-pf4
   - image: grafana/loki:3.5.0
     name: demo-loki
-  - image: quay.io/netobserv/network-observability-console-plugin:v2.0.1-community-pf5
-    name: web-console-pf5
-  - image: quay.io/netobserv/network-observability-console-plugin:v2.0.1-community-pf4
-    name: web-console-pf4
-  version: 2.0.1-community
+  version: 2.0.3-community
   webhookdefinitions:
   - admissionReviewVersions:
     - v1

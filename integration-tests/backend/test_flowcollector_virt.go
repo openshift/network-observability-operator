@@ -146,7 +146,7 @@ var _ = g.Describe("[sig-netobserv] Network_Observability with VMs", g.Ordered, 
 			Namespace:         namespace,
 			Template:          flowFixturePath,
 			MonolithicLokiURL: fmt.Sprintf("http://loki.%s.svc:3100/", namespace),
-			EBPFPrivileged:    "true",
+			EBPFeatures:       []string{"\"SecondaryNetworks\""},
 		}
 
 		defer func() { _ = flow.DeleteFlowcollector() }()
@@ -259,11 +259,10 @@ var _ = g.Describe("[sig-netobserv] Network_Observability with VMs", g.Ordered, 
 		o.Expect(err).ToNot(o.HaveOccurred())
 		o.Expect(vm4Ip).NotTo(o.BeEmpty())
 
-		g.By("Deploy FlowCollector with UDNMapping feature enabled with eBPF in privileged mode")
+		g.By("Deploy FlowCollector with UDNMapping and SecondaryNetworks enabled without privileged mode")
 		flow := Flowcollector{
 			Namespace:         namespace,
-			EBPFPrivileged:    "true",
-			EBPFeatures:       []string{"\"UDNMapping\""},
+			EBPFeatures:       []string{"\"UDNMapping\", \"SecondaryNetworks\""},
 			MonolithicLokiURL: fmt.Sprintf("http://loki.%s.svc:3100/", namespace),
 			Template:          flowFixturePath,
 		}
@@ -393,7 +392,7 @@ var _ = g.Describe("[sig-netobserv] Network_Observability with VMs", g.Ordered, 
 		}
 
 		g.By("Create secondary localnet CUDN")
-		defer removeResource(true, true, "clusteruserdefinednetwork", secondaryCUDNName)
+		defer removeResource("clusteruserdefinednetwork", secondaryCUDNName)
 		_, err := applyLocalnetCUDNtoMatchLabelNS(matchLabelKey, matchValue, secondaryCUDNName, "mylocalnet", "192.168.200.0/24", "192.168.200.1/32", false)
 		o.Expect(err).NotTo(o.HaveOccurred())
 
@@ -434,11 +433,10 @@ var _ = g.Describe("[sig-netobserv] Network_Observability with VMs", g.Ordered, 
 		o.Expect(err).ToNot(o.HaveOccurred())
 		o.Expect(vm6Ip).NotTo(o.BeEmpty())
 
-		g.By("Deploy FlowCollector with UDNMapping feature enabled with eBPF in privileged mode")
+		g.By("Deploy FlowCollector with UDNMapping and SecondaryNetworks enabled without privileged mode")
 		flow := Flowcollector{
 			Namespace:         namespace,
-			EBPFPrivileged:    "true",
-			EBPFeatures:       []string{"\"UDNMapping\""},
+			EBPFeatures:       []string{"\"UDNMapping\", \"SecondaryNetworks\""},
 			MonolithicLokiURL: fmt.Sprintf("http://loki.%s.svc:3100/", namespace),
 			Template:          flowFixturePath,
 		}

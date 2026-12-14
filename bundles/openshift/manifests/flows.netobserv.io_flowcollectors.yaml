@@ -85,7 +85,9 @@ spec:
                             override the default Linux capabilities from there.
                           properties:
                             capOverride:
-                              description: Linux capabilities override, when not running as privileged. Default capabilities are BPF, PERFMON and NET_ADMIN.
+                              description: |-
+                                Linux capabilities override, when not running as privileged. Default capabilities are BPF, PERFMON and NET_ADMIN.
+                                SYS_ADMIN and/or DAC_OVERRIDE may also be used depending on which features are enabled. `capOverride` replaces these defaults.
                               items:
                                 type: string
                               type: array
@@ -1072,34 +1074,37 @@ spec:
                           type: array
                         features:
                           description: |-
-                            List of additional features to enable. They are all disabled by default. Enabling additional features might have performance impacts. Possible values are:<br>
-                            - `PacketDrop`: Enable the packets drop flows logging feature. This feature requires mounting
-                            the kernel debug filesystem, so the eBPF agent pods must run as privileged via `spec.agent.ebpf.privileged`.<br>
+                            List of additional features to enable. They are all disabled by default. Enabling additional features might have performance impacts, and may increase permissions granted to the eBPF agent pods. Possible values are:<br>
                             - `DNSTracking`: Enable the DNS tracking feature.<br>
+                            - `EbpfManager`: [Unsupported (*)]. Use eBPF Manager to manage Network Observability eBPF programs. Pre-requisite: the eBPF Manager operator must be installed.<br>
                             - `FlowRTT`: Enable flow latency (sRTT) extraction in the eBPF agent from TCP traffic.<br>
-                            - `NetworkEvents`: Enable the network events monitoring feature, such as correlating flows and network policies.
-                            This feature requires mounting the kernel debug filesystem, so the eBPF agent pods must run as privileged via `spec.agent.ebpf.privileged`.
-                            It requires using the OVN-Kubernetes network plugin with the Observability feature.
-                            IMPORTANT: This feature is available as a Technology Preview.<br>
-                            - `PacketTranslation`: Enable enriching flows with packet translation information, such as Service NAT.<br>
-                            - `EbpfManager`: [Unsupported (*)]. Use eBPF Manager to manage NetObserv eBPF programs. Pre-requisite: the eBPF Manager operator (or upstream bpfman operator) must be installed.<br>
-                            - `UDNMapping`: Enable interfaces mapping to User Defined Networks (UDN).<br>
-                            This feature requires mounting the kernel debug filesystem, so the eBPF agent pods must run as privileged via `spec.agent.ebpf.privileged`.
-                            It requires using the OVN-Kubernetes network plugin.<br>
                             - `IPSec`, to track flows between nodes with IPsec encryption.<br>
+                            - `NetworkEvents`: Enable the network events monitoring feature, such as correlating flows and network policies. Additional permissions are granted to the eBPF agent pods: CAP_DAC_OVERRIDE, and access to
+                            the OVS/OVN host filesystems.<br>
+                            It requires using the OVN-Kubernetes network plugin with the Observability feature.<br>
+                            IMPORTANT: This feature is available as a Technology Preview.<br>
+                            - `PacketDrop`: Enable the packets drop flows logging feature. Additional permissions are granted to the eBPF agent pods: access to
+                            the kernel debug host filesystem.<br>
+                            - `PacketTranslation`: Enable enriching flows with packet translation information, such as Service NAT.<br>
+                            - `SecondaryNetworks`, to capture flows from all network namespaces. Additional permissions are granted to the eBPF agent pods: CAP_SYS_ADMIN, and access to
+                            the network namespaces host filesystem.<br>
                             - `TLSTracking`, to track TLS usage.<br>
+                            - `UDNMapping`: Enable interfaces mapping to User Defined Networks (UDN). Additional permissions are granted to the eBPF agent pods: CAP_DAC_OVERRIDE, and access to
+                            the OVS/OVN host filesystems.<br>
+                            It requires using the OVN-Kubernetes network plugin.<br>
                           items:
                             description: |-
                               Agent feature, can be one of:<br>
-                              - `PacketDrop`, to track packet drops.<br>
                               - `DNSTracking`, to track specific information on DNS traffic.<br>
+                              - `EbpfManager`, to enable using eBPF Manager to manage Network Observability eBPF programs. [Unsupported (*)].<br>
                               - `FlowRTT`, to track TCP latency.<br>
-                              - `NetworkEvents`, to track network events [Technology Preview].<br>
-                              - `PacketTranslation`, to enrich flows with packets translation information, such as Service NAT.<br>
-                              - `EbpfManager`, to enable using eBPF Manager to manage NetObserv eBPF programs. [Unsupported (*)].<br>
-                              - `UDNMapping`, to enable interfaces mapping to UDN.<br>
                               - `IPSec`, to track flows between nodes with IPsec encryption.<br>
+                              - `NetworkEvents`, to track network events [Technology Preview].<br>
+                              - `PacketDrop`, to track packet drops.<br>
+                              - `PacketTranslation`, to enrich flows with packets translation information, such as Service NAT.<br>
+                              - `SecondaryNetworks`, to capture flows from all network namespaces.<br>
                               - `TLSTracking`, to track TLS usage.<br>
+                              - `UDNMapping`, to enable interfaces mapping to UDN.<br>
                             enum:
                               - PacketDrop
                               - DNSTracking
@@ -1110,6 +1115,7 @@ spec:
                               - UDNMapping
                               - IPSec
                               - TLSTracking
+                              - SecondaryNetworks
                             type: string
                           type: array
                         flowFilter:
@@ -1344,7 +1350,7 @@ spec:
                           type: integer
                         logLevel:
                           default: info
-                          description: '`logLevel` defines the log level for the NetObserv eBPF Agent'
+                          description: '`logLevel` defines the log level for the Network Observability eBPF Agent'
                           enum:
                             - trace
                             - debug
@@ -1411,7 +1417,7 @@ spec:
                                         namespace:
                                           default: ""
                                           description: |-
-                                            Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                            Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                             If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                           type: string
                                         type:
@@ -1433,7 +1439,7 @@ spec:
                                         namespace:
                                           default: ""
                                           description: |-
-                                            Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                            Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                             If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                           type: string
                                         type:
@@ -1462,9 +1468,11 @@ spec:
                           type: object
                         privileged:
                           description: |-
-                            Privileged mode for the eBPF Agent container. When set to `true`, the agent is able to capture more traffic, including from secondary interfaces.
-                            When ignored or set to `false`, the operator sets granular capabilities (BPF, PERFMON, NET_ADMIN) to the container.
-                            Some agent features require the privileged mode, such as packet drops tracking (see `features`) and SR-IOV support.
+                            `privileged` grants full privileges to the eBPF Agent container. As it weakens the security model,
+                            it should only be enabled as a last resort, if the agents cannot run otherwise.
+                            When unset or set to `false`, the operator sets granular capabilities (BPF, PERFMON, NET_ADMIN and possibly SYS_ADMIN and DAC_OVERRIDE) to the container.
+                            Capabilities can be overridden through `advanced.capOverride`: this should be preferred over granting full privileges.
+                            When privileged mode is on, the `SecondaryNetworks` feature is also implicitly enabled.
                           type: boolean
                         resources:
                           default:
@@ -1614,6 +1622,7 @@ spec:
                       type: string
                   type: object
                 consolePlugin:
+                  default: {}
                   description: '`consolePlugin` defines the settings related to the OpenShift Console plugin.'
                   properties:
                     advanced:
@@ -3099,7 +3108,7 @@ spec:
                           enterpriseID:
                             default: 2
                             description: |-
-                              EnterpriseID, or Private Enterprise Number (PEN). To date, NetObserv does not own an assigned number,
+                              EnterpriseID, or Private Enterprise Number (PEN). To date, Network Observability does not own an assigned number,
                               so it is left open for configuration. The PEN is needed to collect non standard data, such as Kubernetes names,
                               RTT, etc.
                             type: integer
@@ -3156,7 +3165,7 @@ spec:
                                   namespace:
                                     default: ""
                                     description: |-
-                                      Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                      Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                       If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                     type: string
                                   type:
@@ -3178,7 +3187,7 @@ spec:
                                   namespace:
                                     default: ""
                                     description: |-
-                                      Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                      Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                       If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                     type: string
                                   type:
@@ -3220,7 +3229,7 @@ spec:
                                   namespace:
                                     default: ""
                                     description: |-
-                                      Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                      Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                       If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                     type: string
                                   type:
@@ -3255,7 +3264,7 @@ spec:
                                   namespace:
                                     default: ""
                                     description: |-
-                                      Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                      Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                       If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                     type: string
                                   type:
@@ -3268,7 +3277,7 @@ spec:
                             type: object
                           topic:
                             default: ""
-                            description: Kafka topic to use. It must exist. NetObserv does not create it.
+                            description: Kafka topic to use. It must exist. Network Observability does not create it.
                             type: string
                         required:
                           - address
@@ -3280,7 +3289,7 @@ spec:
                           fieldsMapping:
                             description: |-
                               Custom fields mapping to an OpenTelemetry conformant format.
-                              By default, NetObserv format proposal is used: https://github.com/rhobs/observability-data-model/blob/main/network-observability.md#format-proposal .
+                              By default, Network Observability format proposal is used: https://github.com/rhobs/observability-data-model/blob/main/network-observability.md#format-proposal .
                               As there is currently no accepted standard for L3 or L4 enriched network logs, you can freely override it with your own.
                             items:
                               properties:
@@ -3349,7 +3358,7 @@ spec:
                                   namespace:
                                     default: ""
                                     description: |-
-                                      Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                      Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                       If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                     type: string
                                   type:
@@ -3384,7 +3393,7 @@ spec:
                                   namespace:
                                     default: ""
                                     description: |-
-                                      Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                      Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                       If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                     type: string
                                   type:
@@ -3444,7 +3453,7 @@ spec:
                             namespace:
                               default: ""
                               description: |-
-                                Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                 If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                               type: string
                             type:
@@ -3466,7 +3475,7 @@ spec:
                             namespace:
                               default: ""
                               description: |-
-                                Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                 If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                               type: string
                             type:
@@ -3508,7 +3517,7 @@ spec:
                             namespace:
                               default: ""
                               description: |-
-                                Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                 If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                               type: string
                             type:
@@ -3543,7 +3552,7 @@ spec:
                             namespace:
                               default: ""
                               description: |-
-                                Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                 If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                               type: string
                             type:
@@ -3556,7 +3565,7 @@ spec:
                       type: object
                     topic:
                       default: ""
-                      description: Kafka topic to use. It must exist. NetObserv does not create it.
+                      description: Kafka topic to use. It must exist. Network Observability does not create it.
                       type: string
                   required:
                     - address
@@ -3676,7 +3685,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -3711,7 +3720,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -3755,7 +3764,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -3790,7 +3799,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -3838,7 +3847,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -3873,7 +3882,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -3934,7 +3943,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -3969,7 +3978,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -4011,17 +4020,17 @@ spec:
                     - mode
                   type: object
                 namespace:
-                  description: Namespace where NetObserv pods are deployed.
+                  description: Namespace where Network Observability pods are deployed.
                   type: string
                   x-kubernetes-validations:
                     - message: Namespace is immutable. If you need to change it, delete and recreate the resource.
                       rule: self == oldSelf
                 networkPolicy:
-                  description: '`networkPolicy` defines network policy settings for NetObserv components isolation.'
+                  description: '`networkPolicy` defines network policy settings for Network Observability components isolation.'
                   properties:
                     additionalNamespaces:
                       description: |-
-                        `additionalNamespaces` contains additional namespaces allowed to connect to the NetObserv namespace.
+                        `additionalNamespaces` contains additional namespaces allowed to connect to the Network Observability namespace.
                         It provides flexibility in the network policy configuration, but if you need a more specific
                         configuration, you can disable it and install your own instead.
                       items:
@@ -4029,9 +4038,9 @@ spec:
                       type: array
                     enable:
                       description: |-
-                        Deploys network policies on the namespaces used by NetObserv operands (main and privileged).
-                        These network policies better isolate the NetObserv components to prevent undesired connections from and to them.
-                        Because it cannot be tested with all CNIs, this option is only enabled by default when NetObserv runs in a known
+                        Deploys network policies on the namespaces used by Network Observability operands (main and privileged).
+                        These network policies better isolate the Network Observability components to prevent undesired connections from and to them.
+                        Because it cannot be tested with all CNIs, this option is only enabled by default when Network Observability runs in a known
                         supported environment, and it is disabled by default otherwise.
                         When disabled, it is highly recommended to create network policies manually, to prevent undesired accesses.
                         This setting is for operands only, and does not control the Operator network policy, which is covered by the `OPERATOR_NETWORK_POLICY`
@@ -5054,7 +5063,7 @@ spec:
                             Defines secondary networks to be checked for resources identification.
                             To guarantee a correct identification, indexed values must form an unique identifier across the cluster.
                             If the same index is used by several resources, those resources might be incorrectly labeled.
-                            If not provided and `spec.agent.ebpf.privileged` is `true`, secondary networks are detected automatically.
+                            If not provided and the agent feature `SecondaryNetworks` is enabled, secondary networks are detected automatically.
                           items:
                             properties:
                               index:
@@ -5297,7 +5306,7 @@ spec:
                                     namespace:
                                       default: ""
                                       description: |-
-                                        Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                        Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                         If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                       type: string
                                     type:
@@ -5322,7 +5331,7 @@ spec:
                                     namespace:
                                       default: ""
                                       description: |-
-                                        Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                        Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                         If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                       type: string
                                     type:
@@ -5347,7 +5356,7 @@ spec:
                                     namespace:
                                       default: ""
                                       description: |-
-                                        Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                        Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                         If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                       type: string
                                     type:
@@ -5980,7 +5989,7 @@ spec:
                                     namespace:
                                       default: ""
                                       description: |-
-                                        Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                        Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                         If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                       type: string
                                     type:
@@ -6002,7 +6011,7 @@ spec:
                                     namespace:
                                       default: ""
                                       description: |-
-                                        Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                        Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                         If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                       type: string
                                     type:
@@ -6118,7 +6127,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing the file. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -6143,7 +6152,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -6168,7 +6177,7 @@ spec:
                                 namespace:
                                   default: ""
                                   description: |-
-                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                    Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                     If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                   type: string
                                 type:
@@ -6318,7 +6327,7 @@ spec:
                                         namespace:
                                           default: ""
                                           description: |-
-                                            Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                            Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                             If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                           type: string
                                         type:
@@ -6353,7 +6362,7 @@ spec:
                                         namespace:
                                           default: ""
                                           description: |-
-                                            Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                            Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                             If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                           type: string
                                         type:
@@ -6389,7 +6398,7 @@ spec:
                                     namespace:
                                       default: ""
                                       description: |-
-                                        Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                        Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                         If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                       type: string
                                     type:
@@ -6424,7 +6433,7 @@ spec:
                                     namespace:
                                       default: ""
                                       description: |-
-                                        Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where NetObserv is deployed.
+                                        Namespace of the config map or secret containing certificates. If omitted, the default is to use the same namespace as where Network Observability is deployed.
                                         If the namespace is different, the config map or the secret is copied so that it can be mounted as required.
                                       type: string
                                     type:
@@ -6443,7 +6452,7 @@ spec:
                         mode:
                           default: Auto
                           description: |-
-                            `mode` must be set according to the type of Prometheus installation that stores NetObserv metrics:<br>
+                            `mode` must be set according to the type of Prometheus installation that stores Network Observability metrics:<br>
                             - Use `Auto` to configure automatically. It uses the Thanos querier from OpenShift Cluster Monitoring.<br>
                             - Use `Manual` for a manual setup.<br>
                           enum:
