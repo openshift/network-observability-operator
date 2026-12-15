@@ -6,7 +6,7 @@ export EBPF_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-obs
 # Flowlogs-pipeline
 export FLP_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-flowlogs-pipeline-rhel9@sha256:493e87317ec7303467f4ed3a7527bfcbe2a34ccca8f494e8b7106505bcaf4ccf'
 # Console plugin
-export CONSOLE_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-console-plugin-rhel9@sha256:a9e7204f63a414491435182ba73b57b71c0af0b00d80391ec727666b3be6a0db'
+export CONSOLE_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-console-plugin-rhel9@sha256:7ad0e6e52ce067295beaadeebc3854ae299d57370a3d0fc17948de45ddcb6779'
 # Console plugin PF4 (default / OCP < 4.15)
 export CONSOLE_PF4_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-console-plugin-pf4-rhel9@sha256:6bb00d1f88fbf7f2c06d2a207541e4c9786b4912ab149754f142b97e3a48c5e2'
 # Console plugin PF5 (OCP 4.15–4.21)
