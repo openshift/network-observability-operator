@@ -8,6 +8,6 @@ export FLP_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-obse
 # Console plugin
 export CONSOLE_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-console-plugin-rhel9@sha256:a9e7204f63a414491435182ba73b57b71c0af0b00d80391ec727666b3be6a0db'
 # Console plugin PF4 (default / OCP < 4.15)
-export CONSOLE_PF4_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-console-plugin-pf4-rhel9@sha256:6bb00d1f88fbf7f2c06d2a207541e4c9786b4912ab149754f142b97e3a48c5e2'
+export CONSOLE_PF4_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-console-plugin-pf4-rhel9@sha256:d27a34c56550ffdf4d9ebfedd667d56ef02aea3e68d3f6acfeefc5d9a831aabd'
 # Console plugin PF5 (OCP 4.15–4.21)
 export CONSOLE_PF5_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-console-plugin-pf5-rhel9@sha256:6ecd1a61fd6651f81b25f2c91d054b62f409957b79cbf84d583bc6ac527fc8bd'
