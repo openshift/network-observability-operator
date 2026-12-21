@@ -1,6 +1,6 @@
 # Do not remove comment lines, they are there to reduce conflicts
 # Operator
-export OPERATOR_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-rhel9-operator@sha256:59c3ed74b66e7b3a5cd9f06412adbfef44e09a5064bcc89830086d979342ba07'
+export OPERATOR_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-rhel9-operator@sha256:5d239334a6a2882abf1a97f801b562842c9a24cafc55478f2b1c1fd9052a26bb'
 # eBPF agent
 export EBPF_IMAGE_PULLSPEC='registry.redhat.io/network-observability/network-observability-ebpf-agent-rhel9@sha256:927e8956b7eadb4739b874cc0627cefeb01d4aef1adf6ca219401048edccb709'
 # Flowlogs-pipeline
